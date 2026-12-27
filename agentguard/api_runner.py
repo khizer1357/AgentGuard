@@ -1,8 +1,14 @@
 import requests
 
-def run_api_test(url, expected_status, max_latency=2, expected_json=None):
+def run_api_test(url, expected_status, max_latency=2,
+                 expected_json=None, method="GET", payload=None):
     try:
-        response = requests.get(url, timeout=10)
+        response = requests.request(
+        method.upper(),
+        url,
+        json=payload,
+        timeout=10
+)
 
         latency = response.elapsed.total_seconds()
 
