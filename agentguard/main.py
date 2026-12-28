@@ -1,3 +1,4 @@
+from agentguard.llm_runner import evaluate_llm_response
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, HttpUrl, Field
 from typing import Literal
@@ -333,4 +334,44 @@ def execute_test_suite(
         "required_pass_rate": min_pass_rate,
         "quality_gate_passed": pass_rate >= min_pass_rate,
         "results": results
+    }
+
+class LLMEvaluationRequest(BaseModel):
+    response_text: str = Field(
+        min_length=1,
+        max_length=20000
+    )
+
+    required_fields: dict[
+        str,
+        Literal[
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "object",
+            "array",
+            "null"
+        ]
+    ] = Field(min_length=1, max_length=50)
+
+    expected_values: dict | None = None
+
+
+@app.post("/tests/llm")
+def execute_llm_evaluation(request: LLMEvaluationRequest):
+
+    result = evaluate_llm_response(
+        response_text=request.response_text,
+        required_fields=request.required_fields,
+        expected_values=request.expected_values
+    )
+
+    result["url"] = "evaluation://submitted-response"
+
+    run_id = save_test_run("llm", result)
+
+    return {
+        **result,
+        "run_id": run_id
     }

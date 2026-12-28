@@ -80,3 +80,28 @@ def test_regression_detection(test_database):
     assert history[slow]["latency_regression"] is True
 
     assert history[failed]["status_regression"] is True
+
+def test_llm_evaluation_persistence(test_database):
+
+    from agentguard.llm_runner import evaluate_llm_response
+
+    result = evaluate_llm_response(
+        '{"priority": 123}',
+        {"priority": "string"}
+    )
+
+    result["url"] = "evaluation://submitted-response"
+
+    run_id = database.save_test_run("llm", result)
+
+    stored = database.get_test_run(run_id)
+
+    assert stored["test_type"] == "llm"
+    assert stored["passed"] is False
+
+    assert len(stored["steps"]) == 2
+
+    assert stored["steps"][0]["passed"] is True
+    assert stored["steps"][1]["passed"] is False
+
+    assert stored["steps"][1]["error"] is not None
