@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from unittest.mock import patch
 from agentguard.main import app
@@ -79,6 +80,7 @@ def test_invalid_status_code():
 
     assert response.status_code == 422
 
+
 def test_list_runs():
     with patch(
         "agentguard.main.get_test_runs",
@@ -135,3 +137,60 @@ def test_analytics_summary():
     assert response.status_code == 200
     assert response.json()[0]["total_tests"] == 2
     reader.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "outcomes, expected_rate, expected_gate",
+    [
+        ([True, True], 100, True),
+        ([True, False], 50, False),
+        ([False, False], 0, False)
+    ]
+)
+def test_suite_quality_gate(
+    outcomes, expected_rate, expected_gate
+):
+
+    cases = [{"id": 1}, {"id": 2}]
+
+    results = [
+        {"passed": outcome}
+        for outcome in outcomes
+    ]
+
+    with patch(
+        "agentguard.main.get_test_cases",
+        return_value=cases
+    ), patch(
+        "agentguard.main.run_saved_case",
+        side_effect=results
+    ) as runner:
+
+        response = client.post(
+            "/suites/1/run?min_pass_rate=95"
+        )
+
+    assert response.status_code == 200
+    assert response.json()["pass_rate"] == expected_rate
+    assert response.json()["quality_gate_passed"] is expected_gate
+    assert runner.call_count == 2
+
+
+def test_missing_suite():
+    with patch(
+        "agentguard.main.get_test_cases",
+        return_value=None
+    ):
+        response = client.post("/suites/99999/run")
+
+    assert response.status_code == 404
+
+
+def test_empty_suite():
+    with patch(
+        "agentguard.main.get_test_cases",
+        return_value=[]
+    ):
+        response = client.post("/suites/1/run")
+
+    assert response.status_code == 400
