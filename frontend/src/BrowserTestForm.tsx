@@ -1,3 +1,4 @@
+import { shoppingTemplates, shopUrl } from './shoppingTemplates'
 import AiBrowserDraft from './AiBrowserDraft'
 import SaveTestCase from './SaveTestCase'
 import { useState } from 'react'
@@ -14,7 +15,8 @@ interface Props {
   onCompleted: () => void
 }
 
-const defaultTemplate = browserTemplates.find(
+const templates = [...shoppingTemplates, ...browserTemplates]
+const defaultTemplate = templates.find(
   template => template.id === 'todo-demo'
 )!
 
@@ -26,6 +28,7 @@ const actionNames: Record<BrowserAction, string> = {
 }
 
 function BrowserTestForm({ onCompleted }: Props) {
+  const [shopGoal, setShopGoal] = useState(shoppingTemplates[0].goal)
   const [url, setUrl] = useState(defaultTemplate.url)
 
   const [steps, setSteps] = useState<BrowserStep[]>(
@@ -44,7 +47,7 @@ function BrowserTestForm({ onCompleted }: Props) {
   const [result, setResult] =
     useState<BrowserTestResult | null>(null)
 
-  const selectedTemplate = browserTemplates.find(
+  const selectedTemplate = templates.find(
     template => template.id === selectedTemplateId
   )
 
@@ -70,6 +73,7 @@ function BrowserTestForm({ onCompleted }: Props) {
       return
     }
 
+    setShopGoal(shoppingTemplates.find(t => t.id === selectedTemplate.id)?.goal ?? shoppingTemplates[0].goal)
     setUrl(selectedTemplate.url || url)
 
     setSteps(
@@ -230,7 +234,7 @@ function BrowserTestForm({ onCompleted }: Props) {
                     )
                   }
                 >
-                  {browserTemplates.map(template => (
+                  {templates.map(template => (
                     <option
                       key={template.id}
                       value={template.id}
@@ -282,13 +286,14 @@ function BrowserTestForm({ onCompleted }: Props) {
           </label>
 
           <p className="form-hint">
-            Only authorized HTTPS destinations are allowed.
-            Customize selectors and expected values for
-            your website before running.
+            {url === shopUrl
+              ? 'Automation Exercise practice store. Use sample product names only. Each browser run has a fresh cart.'
+              : 'Only approved HTTPS destinations are allowed. Review the steps before running.'}
           </p>
 
           <AiBrowserDraft
-            key={url}
+            key={url === shopUrl ? shopGoal : url}
+            initialGoal={url === shopUrl ? shopGoal : undefined}
             url={url}
             disabled={running}
             onApply={draftSteps => {

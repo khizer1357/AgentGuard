@@ -9,7 +9,7 @@ change('main.tsx','import ', "import './guest.mjs'\nimport ")
 change('App.tsx','<main id="ag-main" tabIndex={-1}>',`<main id="ag-main" tabIndex={-1}>
   <div style={{marginBottom:20,fontSize:14,color:'#b7c8df',lineHeight:1.6}}>
     <strong style={{color:'#93c5fd'}}>Public demo</strong> · Use sample data. Suites and the last 100 runs clear on reload. <a href="/signin.html">Owner sign in</a>
-    {page === 'browser' && <p>2 Gemini drafts per network daily, subject to a shared limit. Up to 2 browser runs per minute and 12 daily. Try either template below.</p>}
+    {page === 'browser' && <p>2 Gemini drafts per network daily, subject to a shared limit. Up to 2 browser runs per minute and 12 daily. Choose a template below.</p>}
     {page === 'api' && <p>Use https://jsonplaceholder.typicode.com/posts/1 or try users and todos with IDs 1–10. Simulate POST on /posts or PUT, PATCH and DELETE on /posts/1. Use sample data only.</p>}
     {page === 'suites' && <p>Up to 10 tests per suite. Each test uses its usual demo allowance. Run up to 2 browser and 6 API tests per minute.</p>}
   </div>`)

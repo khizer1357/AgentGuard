@@ -7,13 +7,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import Field, model_validator
 
-from agentguard import public_demo as demo
+from agentguard import public_demo as demo, shop
 from agentguard.ai_generator import GenerationError, generate_browser_test
 from agentguard.page_controls import discover_controls
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 FORM = "https://sample.invalid/feedback"
 SELECTORS = {
+    shop.URL: set(shop.CONTROLS.values()),
     demo.TODO: {"input.new-todo", ".new-todo", ".toggle", ".toggle-all",
                 ".clear-completed", "input.toggle", "button.clear-completed",
                 ".todo-list li .toggle", ".todo-list li label", ".todo-list li .destroy"},
@@ -33,7 +34,7 @@ async def invalid(request, exc):
     if request.url.path.endswith("/api"):
         reason = "Use a sample JSONPlaceholder post, user or todo (1–10). Send writes only to posts."
     else:
-        reason = "Choose Todo Demo or Feedback Form. Check the selector, key and step values."
+        reason = "Choose a demo template. Check the selector, key and step values."
     return JSONResponse({"detail": reason}, 422)
 
 
@@ -68,12 +69,14 @@ class Step(demo.Strict):
 
 
 class Browser(demo.Strict):
-    url: Literal[demo.TODO, FORM]
+    url: Literal[demo.TODO, FORM, shop.URL]
     steps: list[Step] = Field(min_length=1, max_length=20)
 
     @model_validator(mode="after")
     def validate_steps(self):
         for s in self.steps:
+            if self.url == shop.URL and not shop.valid(s.model_dump()):
+                raise ValueError("Invalid shopping step")
             if s.action == "check_text":
                 if s.selector:
                     raise ValueError("Text only")
@@ -89,7 +92,7 @@ class Browser(demo.Strict):
 
 
 class Draft(demo.Strict):
-    url: Literal[demo.TODO, FORM]
+    url: Literal[demo.TODO, FORM, shop.URL]
     requirement: str = Field(min_length=1, max_length=2000)
 
 
@@ -147,6 +150,13 @@ def browser(request: Request, body: Browser):
                 "steps": [{"action": s["action"], "passed": s["passed"]} for s in data["steps"]]}
         if not data["passed"]:
             safe["error"] = "Check the selected control and expected text."
+            if body.url == shop.URL:
+                if data.get("error") in shop.REMOVE_ERRORS:
+                    safe["error"] = data["error"]
+                elif str(data.get("error", "")).startswith(("Store request failed", "Browser network request failed")):
+                    safe["error"] = "The practice store did not respond successfully. Try again later."
+                else:
+                    safe["error"] = "The shopping check failed. Verify the product name and the order of the steps."
         return demo.result(safe)
 
 

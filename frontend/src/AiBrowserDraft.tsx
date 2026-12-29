@@ -8,6 +8,7 @@ interface Draft {
 }
 
 interface Props {
+  initialGoal?: string
   url: string
   disabled: boolean
   onApply: (steps: BrowserStep[]) => void
@@ -20,9 +21,11 @@ const labels = {
   check_text: 'Verify text'
 }
 
-export default function AiBrowserDraft({ url, disabled, onApply }: Props) {
+export default function AiBrowserDraft({ url, disabled, onApply, initialGoal }: Props) {
   const [goal, setGoal] = useState(
+    initialGoal ?? (
     'Create a task called Buy groceries and verify that Buy groceries appears on the page.'
+    )
   )
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)

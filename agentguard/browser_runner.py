@@ -1,3 +1,4 @@
+from agentguard import shop
 from agentguard.page_controls import discover_controls
 from pathlib import Path
 from urllib.parse import urlsplit, urldefrag
@@ -62,11 +63,17 @@ def run_browser_test(
         validate_browser_target(target)
 
         target_url = str(target)
+        shopping = target_url == shop.URL
         allowed_origin = urlsplit(target_url).netloc
 
         def intercept_request(route):
             request = route.request
             parsed = urlsplit(request.url)
+            if shopping and not shop.permitted(request):
+                if request.is_navigation_request() and request.frame == page.main_frame:
+                    blocked_requests.append("Unapproved shopping navigation blocked")
+                route.abort()
+                return
 
             if (
                 parsed.scheme != "https"
@@ -78,7 +85,7 @@ def run_browser_test(
                 route.abort()
                 return
 
-            if request.is_navigation_request():
+            if not shopping and request.is_navigation_request():
                 try:
                     validate_browser_target(
                         HttpUrl(urldefrag(request.url).url)
@@ -95,6 +102,11 @@ def run_browser_test(
                 status, response_options = (
                     fetch_browser_response(route)
                 )
+
+                if shopping and status >= 400:
+                    blocked_requests.append("Store request failed (HTTP %s)" % status)
+                    route.abort()
+                    return
 
                 if 300 <= status < 400 and status != 304:
                     blocked_requests.append(
@@ -153,13 +165,13 @@ def run_browser_test(
 
                 page.goto(
                     target_url,
-                    timeout=15000
+                    timeout=25000 if shopping else 15000
                 )
 
                 check_policy()
 
                 if inspect_only:
-                    controls = discover_controls(page)
+                    controls = shop.controls(page) if shopping else discover_controls(page)
                     check_policy()
 
                     return {
@@ -173,7 +185,10 @@ def run_browser_test(
                     active_step = step
                     action = step["action"]
 
-                    if action == "fill":
+                    if shopping:
+                        shop.perform(page, step)
+
+                    elif action == "fill":
                         page.locator(
                             step["selector"]
                         ).fill(step["value"])

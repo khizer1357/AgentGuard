@@ -3,6 +3,7 @@ services:
   backend:
     command: ["python", "-m", "uvicorn", "agentguard.owner_access:build", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers", "--no-access-log"]
     environment:
+      ALLOWED_BROWSER_URLS: "${ALLOWED_BROWSER_URLS-https://demo.playwright.dev/todomvc/},https://www.automationexercise.com/products"
       OWNER_ORIGIN: "${OWNER_ORIGIN:-http://localhost:8080}"
       OWNER_CREDENTIAL: "${OWNER_CREDENTIAL:?Run python setup_owner.py first}"
     ports: !reset []
@@ -13,7 +14,7 @@ services:
     environment:
       GEMINI_API_KEY: "${DEMO_GEMINI_KEY:-}"
       ALLOWED_API_HOSTS: jsonplaceholder.typicode.com
-      ALLOWED_BROWSER_URLS: https://demo.playwright.dev/todomvc/
+      ALLOWED_BROWSER_URLS: https://demo.playwright.dev/todomvc/,https://www.automationexercise.com/products
     init: true
     volumes:
       - access_limits:/home/appuser
