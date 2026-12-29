@@ -827,3 +827,102 @@ form.api-form-card {
     padding: 16px;
   }
 }
+
+/* Test Suite Management */
+
+.suite-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 36px;
+  margin-bottom: 18px;
+}
+
+.suite-section-header h2 {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+
+.suite-create-card {
+  margin-bottom: 20px;
+}
+
+.suite-create-card h3 {
+  color: #f1f5f9;
+  font-size: 18px;
+}
+
+.suite-create-card textarea {
+  font-family: inherit;
+  font-size: 14px;
+  min-height: 90px;
+}
+
+.success-message {
+  padding: 16px;
+  margin-bottom: 20px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 8px;
+  color: #6ee7b7;
+  font-size: 14px;
+}
+
+.suite-card .refresh-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .suite-section-header {
+    flex-wrap: wrap;
+  }
+}
+
+/* Save Test Case */
+
+.save-test-container {
+  margin-top: 20px;
+}
+
+.save-test-panel {
+  background: #101a2a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 22px;
+}
+
+.save-test-panel h3 {
+  color: #f1f5f9;
+  font-size: 17px;
+  margin-bottom: 10px;
+}
+
+.save-test-description {
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.save-test-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.save-test-container .success-message {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+  .save-test-panel {
+    padding: 16px;
+  }
+
+  .save-test-container > button {
+    width: 100%;
+  }
+}

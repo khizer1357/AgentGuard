@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+
 import { executeApiTest } from './api'
+import SaveTestCase from './SaveTestCase'
 
 import type {
   HTTPMethod,
+  APITestRequest,
   APITestResult
 } from './api'
-
 
 interface Props {
   onCompleted: () => void
 }
-
 
 function parseJsonObject(
   text: string,
@@ -27,7 +28,9 @@ function parseJsonObject(
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error(`${fieldName} contains invalid JSON`)
+    throw new Error(
+      `${fieldName} contains invalid JSON`
+    )
   }
 
   if (
@@ -35,12 +38,13 @@ function parseJsonObject(
     typeof parsed !== 'object' ||
     Array.isArray(parsed)
   ) {
-    throw new Error(`${fieldName} must be a JSON object`)
+    throw new Error(
+      `${fieldName} must be a JSON object`
+    )
   }
 
   return parsed as Record<string, unknown>
 }
-
 
 function ApiTestForm({ onCompleted }: Props) {
 
@@ -75,6 +79,73 @@ function ApiTestForm({ onCompleted }: Props) {
     method === 'PUT' ||
     method === 'PATCH'
 
+  function clearResults() {
+    setError(null)
+    setResult(null)
+  }
+
+  function buildConfiguration(): APITestRequest {
+
+    if (!url.trim()) {
+      throw new Error('Please enter an API URL.')
+    }
+
+    let parsedUrl: URL
+
+    try {
+      parsedUrl = new URL(url.trim())
+    } catch {
+      throw new Error('Please enter a valid API URL.')
+    }
+
+    if (parsedUrl.protocol !== 'https:') {
+      throw new Error('Only HTTPS URLs are allowed.')
+    }
+
+    if (parsedUrl.username || parsedUrl.password) {
+      throw new Error(
+        'URLs containing credentials are not allowed.'
+      )
+    }
+
+    const status = Number(expectedStatus)
+    const latency = Number(maxLatency)
+
+    if (
+      !Number.isInteger(status) ||
+      status < 100 ||
+      status > 599
+    ) {
+      throw new Error(
+        'Expected status must be between 100 and 599.'
+      )
+    }
+
+    if (
+      !Number.isFinite(latency) ||
+      latency < 0.001
+    ) {
+      throw new Error(
+        'Maximum latency must be at least 0.001 seconds.'
+      )
+    }
+
+    return {
+      url: url.trim(),
+      method,
+      expected_status: status,
+      max_latency: latency,
+
+      expected_json: parseJsonObject(
+        expectedJson,
+        'Expected JSON'
+      ),
+
+      payload: acceptsPayload
+        ? parseJsonObject(payload, 'Request body')
+        : null
+    }
+  }
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
@@ -84,25 +155,14 @@ function ApiTestForm({ onCompleted }: Props) {
     if (running) return
 
     setRunning(true)
-    setError(null)
-    setResult(null)
+    clearResults()
 
     try {
-      const response = await executeApiTest({
-        url: url.trim(),
-        method,
-        expected_status: Number(expectedStatus),
-        max_latency: Number(maxLatency),
+      const configuration = buildConfiguration()
 
-        expected_json: parseJsonObject(
-          expectedJson,
-          'Expected JSON'
-        ),
-
-        payload: acceptsPayload
-          ? parseJsonObject(payload, 'Request body')
-          : null
-      })
+      const response = await executeApiTest(
+        configuration
+      )
 
       setResult(response)
       onCompleted()
@@ -118,9 +178,9 @@ function ApiTestForm({ onCompleted }: Props) {
     }
   }
 
-
   return (
     <section>
+
       <h2 className="section-title">
         Run API Test
       </h2>
@@ -137,11 +197,12 @@ function ApiTestForm({ onCompleted }: Props) {
               <select
                 value={method}
                 disabled={running}
-                onChange={event =>
+                onChange={event => {
+                  clearResults()
                   setMethod(
                     event.target.value as HTTPMethod
                   )
-                }
+                }}
               >
                 <option value="GET">GET</option>
                 <option value="POST">POST</option>
@@ -160,9 +221,10 @@ function ApiTestForm({ onCompleted }: Props) {
                 disabled={running}
                 value={url}
                 placeholder="https://api.example.com/products"
-                onChange={event =>
+                onChange={event => {
+                  clearResults()
                   setUrl(event.target.value)
-                }
+                }}
               />
             </label>
 
@@ -184,9 +246,10 @@ function ApiTestForm({ onCompleted }: Props) {
                 required
                 disabled={running}
                 value={expectedStatus}
-                onChange={event =>
+                onChange={event => {
+                  clearResults()
                   setExpectedStatus(event.target.value)
-                }
+                }}
               />
             </label>
 
@@ -200,9 +263,10 @@ function ApiTestForm({ onCompleted }: Props) {
                 required
                 disabled={running}
                 value={maxLatency}
-                onChange={event =>
+                onChange={event => {
+                  clearResults()
                   setMaxLatency(event.target.value)
-                }
+                }}
               />
             </label>
 
@@ -217,9 +281,10 @@ function ApiTestForm({ onCompleted }: Props) {
                 disabled={running}
                 value={payload}
                 placeholder='{"title": "New post"}'
-                onChange={event =>
+                onChange={event => {
+                  clearResults()
                   setPayload(event.target.value)
-                }
+                }}
               />
             </label>
           )}
@@ -232,9 +297,10 @@ function ApiTestForm({ onCompleted }: Props) {
               disabled={running}
               value={expectedJson}
               placeholder='{"id": 1}'
-              onChange={event =>
+              onChange={event => {
+                clearResults()
                 setExpectedJson(event.target.value)
-              }
+              }}
             />
           </label>
 
@@ -243,10 +309,22 @@ function ApiTestForm({ onCompleted }: Props) {
             className="refresh-button"
             disabled={running}
           >
-            {running ? 'Running Test...' : 'Run API Test'}
+            {running
+              ? 'Running Test...'
+              : 'Run API Test'}
           </button>
 
         </form>
+
+        <SaveTestCase
+          disabled={running}
+          onSaved={onCompleted}
+          buildTestCase={name => ({
+            name,
+            test_type: 'api',
+            configuration: buildConfiguration()
+          })}
+        />
 
         {error && (
           <div className="error-message" role="alert">
@@ -255,7 +333,10 @@ function ApiTestForm({ onCompleted }: Props) {
         )}
 
         {result && (
-          <div className="api-test-result" aria-live="polite">
+          <div
+            className="api-test-result"
+            aria-live="polite"
+          >
 
             <div className="api-result-header">
 
@@ -277,43 +358,55 @@ function ApiTestForm({ onCompleted }: Props) {
               {result.url}
             </p>
 
-            {result.actual_status !== undefined && (
+            {result.actual_status != null && (
               <p>
                 HTTP Status: {result.actual_status}
               </p>
             )}
 
-            {result.latency !== undefined && (
+            {result.latency != null && (
               <p>
                 Response Time:{' '}
                 {Math.round(result.latency * 1000)} ms
               </p>
             )}
 
-            {result.status_passed !== undefined && (
+            {result.status_passed != null && (
               <p className={
-                result.status_passed ? 'success' : 'danger'
+                result.status_passed
+                  ? 'success'
+                  : 'danger'
               }>
                 Status validation:{' '}
-                {result.status_passed ? 'Passed' : 'Failed'}
+                {result.status_passed
+                  ? 'Passed'
+                  : 'Failed'}
               </p>
             )}
 
-            {result.latency_passed !== undefined && (
+            {result.latency_passed != null && (
               <p className={
-                result.latency_passed ? 'success' : 'danger'
+                result.latency_passed
+                  ? 'success'
+                  : 'danger'
               }>
                 Latency validation:{' '}
-                {result.latency_passed ? 'Passed' : 'Failed'}
+                {result.latency_passed
+                  ? 'Passed'
+                  : 'Failed'}
               </p>
             )}
 
             {result.json_passed != null && (
               <p className={
-                result.json_passed ? 'success' : 'danger'
+                result.json_passed
+                  ? 'success'
+                  : 'danger'
               }>
                 JSON validation:{' '}
-                {result.json_passed ? 'Passed' : 'Failed'}
+                {result.json_passed
+                  ? 'Passed'
+                  : 'Failed'}
               </p>
             )}
 

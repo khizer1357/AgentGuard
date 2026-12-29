@@ -227,3 +227,92 @@ export async function executeBrowserTest(
 
   return response.json()
 }
+
+// Test Suite Management
+
+export interface CreateSuiteRequest {
+    name: string
+    description?: string
+  }
+  
+  export type CreateTestCaseRequest =
+    | {
+        name: string
+        test_type: 'api'
+        configuration: APITestRequest
+      }
+    | {
+        name: string
+        test_type: 'browser'
+        configuration: BrowserTestRequest
+      }
+  
+  export interface SavedTestCase {
+    id: number
+    suite_id: number
+    name: string
+    test_type: 'api' | 'browser'
+    configuration: APITestRequest | BrowserTestRequest
+  }
+  
+  async function submitRequest<T>(
+    path: string,
+    body: unknown
+  ): Promise<T> {
+    const response = await fetch(`/api${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    })
+  
+    if (!response.ok) {
+      const data = await response.json().catch(() => null)
+  
+      throw new Error(
+        typeof data?.detail === 'string'
+          ? data.detail
+          : `Request failed: ${response.status}`
+      )
+    }
+  
+    return response.json()
+  }
+  
+  export function createSuite(
+    configuration: CreateSuiteRequest
+  ) {
+    return submitRequest<{
+      id: number
+      name: string
+    }>('/suites', configuration)
+  }
+  
+  export function saveTestCase(
+    suiteId: number,
+    configuration: CreateTestCaseRequest
+  ) {
+    return submitRequest<{
+      id: number
+      name: string
+    }>(
+      `/suites/${suiteId}/cases`,
+      configuration
+    )
+  }
+  
+  export function getSuiteCases(suiteId: number) {
+    return request<SavedTestCase[]>(
+      `/suites/${suiteId}/cases`
+    )
+  }
+  
+  export function runSavedCase(caseId: number) {
+    return request<APITestResult | BrowserTestResult>(
+      `/cases/${caseId}/run`,
+      {
+        method: 'POST'
+      }
+    )
+  }

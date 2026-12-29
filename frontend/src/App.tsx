@@ -182,7 +182,10 @@ function App() {
           <ApiTestForm onCompleted={refreshDashboard} />
           <BrowserTestForm onCompleted={refreshDashboard} />
           <PerformancePanel revision={revision} />
-          <SuitePanel onCompleted={refreshDashboard} />
+          <SuitePanel
+            onCompleted={refreshDashboard}
+            revision={revision}
+          />
           <h2 className="section-title">Recent Test Runs</h2>
 
           <div className="table-container">

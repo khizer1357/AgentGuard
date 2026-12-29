@@ -1,3 +1,4 @@
+import SaveTestCase from './SaveTestCase'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { executeBrowserTest } from './api'
@@ -205,213 +206,237 @@ function BrowserTestForm({ onCompleted }: Props) {
         Browser Test Builder
       </h2>
 
-      <form
-        className="api-form-card"
-        onSubmit={handleSubmit}
-      >
-        <div className="template-panel">
-          <h3>Test Templates</h3>
+      <div className="api-form-card">
+        <form onSubmit={handleSubmit}>
+          <div className="template-panel">
+            <h3>Test Templates</h3>
 
-          <p className="template-intro">
-            Start with a reusable template or create
-            your own browser test.
-          </p>
+            <p className="template-intro">
+              Start with a reusable template or create
+              your own browser test.
+            </p>
 
-          <div className="template-controls">
-            <label>
-              Select Template
-
-              <select
-                value={selectedTemplateId}
-                disabled={running}
-                onChange={event =>
-                  setSelectedTemplateId(
-                    event.target.value
-                  )
-                }
-              >
-                {browserTemplates.map(template => (
-                  <option
-                    key={template.id}
-                    value={template.id}
-                  >
-                    {template.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <button
-              type="button"
-              className="load-template-button"
-              onClick={loadTemplate}
-              disabled={running}
-            >
-              Load Template
-            </button>
-          </div>
-
-          {selectedTemplate && (
-            <div className="template-description">
-              <p>{selectedTemplate.description}</p>
-
-              <span>
-                {selectedTemplate.steps.length}{' '}
-                {selectedTemplate.steps.length === 1
-                  ? 'step'
-                  : 'steps'}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <label>
-          Website URL
-
-          <input
-            type="url"
-            value={url}
-            onChange={event => {
-              markChanged()
-              setUrl(event.target.value)
-            }}
-            placeholder="https://example.com"
-            disabled={running}
-            required
-          />
-        </label>
-
-        <p className="form-hint">
-          Only authorized HTTPS destinations are allowed.
-          Customize selectors and expected values for
-          your website before running.
-        </p>
-
-        <div className="browser-steps-header">
-          <h3>Test Steps</h3>
-
-          <span>{steps.length}/20 steps</span>
-        </div>
-
-        {steps.map((step, index) => (
-          <div
-            className="browser-step-card"
-            key={index}
-          >
-            <div className="browser-step-header">
-              <h4>Step {index + 1}</h4>
-
-              <button
-                type="button"
-                className="remove-step-button"
-                onClick={() => removeStep(index)}
-                disabled={running || steps.length === 1}
-              >
-                Remove
-              </button>
-            </div>
-
-            <div className="browser-step-fields">
+            <div className="template-controls">
               <label>
-                Action
+                Select Template
 
                 <select
-                  value={step.action}
+                  value={selectedTemplateId}
                   disabled={running}
                   onChange={event =>
-                    changeAction(
-                      index,
-                      event.target.value as BrowserAction
+                    setSelectedTemplateId(
+                      event.target.value
                     )
                   }
                 >
-                  <option value="fill">
-                    Fill Input
-                  </option>
-
-                  <option value="click">
-                    Click Element
-                  </option>
-
-                  <option value="press">
-                    Press Key
-                  </option>
-
-                  <option value="check_text">
-                    Verify Text
-                  </option>
+                  {browserTemplates.map(template => (
+                    <option
+                      key={template.id}
+                      value={template.id}
+                    >
+                      {template.name}
+                    </option>
+                  ))}
                 </select>
               </label>
 
-              {step.action !== 'check_text' && (
-                <label>
-                  Element Selector
-
-                  <input
-                    value={step.selector ?? ''}
-                    placeholder="input.new-todo"
-                    disabled={running}
-                    onChange={event =>
-                      updateStep(index, {
-                        selector: event.target.value
-                      })
-                    }
-                    required
-                  />
-                </label>
-              )}
-
-              {step.action !== 'click' && (
-                <label>
-                  {step.action === 'press'
-                    ? 'Keyboard Key'
-                    : step.action === 'check_text'
-                      ? 'Expected Text'
-                      : 'Input Value'}
-
-                  <input
-                    value={step.value ?? ''}
-                    disabled={running}
-                    placeholder={
-                      step.action === 'press'
-                        ? 'Enter'
-                        : step.action === 'check_text'
-                          ? 'Text expected on the page'
-                          : 'Text to enter'
-                    }
-                    onChange={event =>
-                      updateStep(index, {
-                        value: event.target.value
-                      })
-                    }
-                    required
-                  />
-                </label>
-              )}
+              <button
+                type="button"
+                className="load-template-button"
+                onClick={loadTemplate}
+                disabled={running}
+              >
+                Load Template
+              </button>
             </div>
+
+            {selectedTemplate && (
+              <div className="template-description">
+                <p>{selectedTemplate.description}</p>
+
+                <span>
+                  {selectedTemplate.steps.length}{' '}
+                  {selectedTemplate.steps.length === 1
+                    ? 'step'
+                    : 'steps'}
+                </span>
+              </div>
+            )}
           </div>
-        ))}
 
-        <div className="browser-form-actions">
-          <button
-            type="button"
-            className="add-step-button"
-            onClick={addStep}
-            disabled={running || steps.length >= 20}
-          >
-            + Add Step
-          </button>
+          <label>
+            Website URL
 
-          <button
-            type="submit"
-            className="refresh-button"
-            disabled={running}
-          >
-            {running
-              ? 'Running Browser Test...'
-              : 'Run Browser Test'}
-          </button>
-        </div>
+            <input
+              type="url"
+              value={url}
+              onChange={event => {
+                markChanged()
+                setUrl(event.target.value)
+              }}
+              placeholder="https://example.com"
+              disabled={running}
+              required
+            />
+          </label>
+
+          <p className="form-hint">
+            Only authorized HTTPS destinations are allowed.
+            Customize selectors and expected values for
+            your website before running.
+          </p>
+
+          <div className="browser-steps-header">
+            <h3>Test Steps</h3>
+
+            <span>{steps.length}/20 steps</span>
+          </div>
+
+          {steps.map((step, index) => (
+            <div
+              className="browser-step-card"
+              key={index}
+            >
+              <div className="browser-step-header">
+                <h4>Step {index + 1}</h4>
+
+                <button
+                  type="button"
+                  className="remove-step-button"
+                  onClick={() => removeStep(index)}
+                  disabled={running || steps.length === 1}
+                >
+                  Remove
+                </button>
+              </div>
+
+              <div className="browser-step-fields">
+                <label>
+                  Action
+
+                  <select
+                    value={step.action}
+                    disabled={running}
+                    onChange={event =>
+                      changeAction(
+                        index,
+                        event.target.value as BrowserAction
+                      )
+                    }
+                  >
+                    <option value="fill">
+                      Fill Input
+                    </option>
+
+                    <option value="click">
+                      Click Element
+                    </option>
+
+                    <option value="press">
+                      Press Key
+                    </option>
+
+                    <option value="check_text">
+                      Verify Text
+                    </option>
+                  </select>
+                </label>
+
+                {step.action !== 'check_text' && (
+                  <label>
+                    Element Selector
+
+                    <input
+                      value={step.selector ?? ''}
+                      placeholder="input.new-todo"
+                      disabled={running}
+                      onChange={event =>
+                        updateStep(index, {
+                          selector: event.target.value
+                        })
+                      }
+                      required
+                    />
+                  </label>
+                )}
+
+                {step.action !== 'click' && (
+                  <label>
+                    {step.action === 'press'
+                      ? 'Keyboard Key'
+                      : step.action === 'check_text'
+                        ? 'Expected Text'
+                        : 'Input Value'}
+
+                    <input
+                      value={step.value ?? ''}
+                      disabled={running}
+                      placeholder={
+                        step.action === 'press'
+                          ? 'Enter'
+                          : step.action === 'check_text'
+                            ? 'Text expected on the page'
+                            : 'Text to enter'
+                      }
+                      onChange={event =>
+                        updateStep(index, {
+                          value: event.target.value
+                        })
+                      }
+                      required
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          ))}
+
+          <div className="browser-form-actions">
+            <button
+              type="button"
+              className="add-step-button"
+              onClick={addStep}
+              disabled={running || steps.length >= 20}
+            >
+              + Add Step
+            </button>
+
+            <button
+              type="submit"
+              className="refresh-button"
+              disabled={running}
+            >
+              {running
+                ? 'Running Browser Test...'
+                : 'Run Browser Test'}
+            </button>
+          </div>
+        </form>
+
+        <SaveTestCase
+          disabled={running}
+          onSaved={onCompleted}
+          buildTestCase={name => {
+            if (!url.trim()) {
+              throw new Error('Please enter a website URL.')
+            }
+
+            const validationError = validateSteps()
+
+            if (validationError) {
+              throw new Error(validationError)
+            }
+
+            return {
+              name,
+              test_type: 'browser',
+              configuration: {
+                url: url.trim(),
+                steps
+              }
+            }
+          }}
+        />
 
         {error && (
           <div className="error-message" role="alert">
@@ -494,7 +519,7 @@ function BrowserTestForm({ onCompleted }: Props) {
             )}
           </div>
         )}
-      </form>
+      </div>
     </section>
   )
 }
