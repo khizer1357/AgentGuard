@@ -117,3 +117,58 @@ export interface TestStep {
       '/analytics/regressions?limit=200'
     )
   }
+
+  export type HTTPMethod =
+  | 'GET'
+  | 'POST'
+  | 'PUT'
+  | 'PATCH'
+  | 'DELETE'
+
+export interface APITestRequest {
+  url: string
+  method: HTTPMethod
+  expected_status: number
+  max_latency: number
+  expected_json: Record<string, unknown> | null
+  payload: Record<string, unknown> | null
+}
+
+export interface APITestResult {
+  url: string
+  run_id: number
+  passed: boolean
+  expected_status?: number
+  actual_status?: number
+  latency?: number
+  max_latency?: number
+  status_passed?: boolean
+  latency_passed?: boolean
+  json_passed?: boolean | null
+  error?: string
+}
+
+export async function executeApiTest(
+  configuration: APITestRequest
+): Promise<APITestResult> {
+
+  const response = await fetch('/api/tests/api', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(configuration)
+  })
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+
+    throw new Error(
+      typeof data?.detail === 'string'
+        ? data.detail
+        : `API test request failed: ${response.status}`
+    )
+  }
+
+  return response.json()
+}

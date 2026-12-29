@@ -1,3 +1,4 @@
+import ApiTestForm from './ApiTestForm'
 import PerformancePanel from './PerformancePanel'
 import SuitePanel from './SuitePanel'
 import RunDetails from './RunDetails'
@@ -177,6 +178,7 @@ function App() {
               </div>
             ))}
           </section>
+          <ApiTestForm onCompleted={refreshDashboard} />
           <PerformancePanel revision={revision} />
           <SuitePanel onCompleted={refreshDashboard} />
           <h2 className="section-title">Recent Test Runs</h2>

@@ -402,3 +402,159 @@ tbody tr:hover {
 .performance-card p {
   line-height: 1.6;
 }
+
+/* API Testing Form */
+
+.api-form-card {
+  background: #131e2e;
+  border: 1px solid #27374c;
+  border-radius: 12px;
+  padding: 26px;
+}
+
+.api-form-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.api-url-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 18px;
+}
+
+.api-settings-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.api-form-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.api-form-card input,
+.api-form-card select,
+.api-form-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0b1422;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 12px 14px;
+  color: #e2e8f0;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.api-form-card input:focus,
+.api-form-card select:focus,
+.api-form-card textarea:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.api-form-card select {
+  cursor: pointer;
+  font-weight: 600;
+  color: #93c5fd;
+}
+
+.api-form-card textarea {
+  font-family: Menlo, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 110px;
+}
+
+.api-form-card input::placeholder,
+.api-form-card textarea::placeholder {
+  color: #64748b;
+}
+
+.api-form-card .refresh-button {
+  align-self: flex-start;
+  padding: 12px 24px;
+  cursor: pointer;
+}
+
+.api-form-card :disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.api-form-hint {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: -10px;
+}
+
+.api-form-card .error-message {
+  margin-top: 20px;
+  margin-bottom: 0;
+}
+
+.api-test-result {
+  margin-top: 24px;
+  padding: 22px;
+  background: #0b1422;
+  border: 1px solid #334155;
+  border-radius: 10px;
+}
+
+.api-result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.api-result-header h3 {
+  font-size: 17px;
+  color: #f1f5f9;
+}
+
+.api-test-result p {
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.api-test-result .detail-target {
+  color: #93c5fd;
+  margin-bottom: 16px;
+}
+
+.api-test-result .success {
+  color: #34d399;
+}
+
+.api-test-result .danger {
+  color: #f87171;
+}
+
+@media (max-width: 700px) {
+  .api-url-row,
+  .api-settings-row {
+    grid-template-columns: 1fr;
+  }
+
+  .api-form-card {
+    padding: 18px;
+  }
+
+  .api-form-card .refresh-button {
+    width: 100%;
+  }
+}

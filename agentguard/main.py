@@ -1,11 +1,18 @@
-from agentguard.llm_runner import evaluate_llm_response
+from typing import Literal
+
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, HttpUrl, Field
-from typing import Literal
 from psycopg.errors import UniqueViolation, ForeignKeyViolation
 
+from agentguard.target_policy import (
+    validate_api_target,
+    validate_browser_target
+)
+
+from agentguard.llm_runner import evaluate_llm_response
 from agentguard.api_runner import run_api_test
 from agentguard.browser_runner import run_browser_test
+
 from agentguard.database import (
     save_test_run,
     get_test_runs,
@@ -19,15 +26,20 @@ from agentguard.database import (
     get_regression_history
 )
 
+
 app = FastAPI(title="AgentGuard API")
 
+
+# Request models
 
 class APITestRequest(BaseModel):
     url: HttpUrl
     expected_status: int = Field(ge=100, le=599)
     max_latency: float = Field(default=2, gt=0)
     expected_json: dict | None = None
-    method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"] = "GET"
+    method: Literal[
+        "GET", "POST", "PUT", "PATCH", "DELETE"
+    ] = "GET"
     payload: dict | None = None
 
 
@@ -39,13 +51,17 @@ class BrowserStep(BaseModel):
 
 class BrowserTestRequest(BaseModel):
     url: HttpUrl
-    steps: list[BrowserStep] = Field(min_length=1, max_length=20)
+    steps: list[BrowserStep] = Field(
+        min_length=1,
+        max_length=20
+    )
 
 
 class TestSuiteRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     description: str | None = Field(
-        default=None, max_length=500
+        default=None,
+        max_length=500
     )
 
 
@@ -61,6 +77,30 @@ class BrowserTestCaseRequest(BaseModel):
     configuration: BrowserTestRequest
 
 
+class LLMEvaluationRequest(BaseModel):
+    response_text: str = Field(
+        min_length=1,
+        max_length=20000
+    )
+
+    required_fields: dict[
+        str,
+        Literal[
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "object",
+            "array",
+            "null"
+        ]
+    ] = Field(min_length=1, max_length=50)
+
+    expected_values: dict | None = None
+
+
+# General endpoints
+
 @app.get("/")
 def home():
     return {"message": "Welcome to AgentGuard"}
@@ -71,13 +111,11 @@ def health():
     return {"status": "healthy"}
 
 
+# Testing engine helpers
+
 def run_api_check(request: APITestRequest):
 
-    if request.url.host != "jsonplaceholder.typicode.com" or request.url.scheme != "https":
-        raise HTTPException(
-            status_code=400,
-            detail="Only the practice API is allowed for now"
-        )
+    validate_api_target(request.url)
 
     return run_api_test(
         url=str(request.url),
@@ -91,11 +129,7 @@ def run_api_check(request: APITestRequest):
 
 def run_browser_check(request: BrowserTestRequest):
 
-    if str(request.url) != "https://demo.playwright.dev/todomvc/":
-        raise HTTPException(
-            status_code=400,
-            detail="Only the practice website is allowed for now"
-        )
+    validate_browser_target(request.url)
 
     return run_browser_test(
         url=str(request.url),
@@ -107,23 +141,54 @@ def run_browser_check(request: BrowserTestRequest):
     )
 
 
+# Individual test execution
+
 @app.post("/tests/api")
 def execute_api_test(request: APITestRequest):
 
     result = run_api_check(request)
+
     run_id = save_test_run("api", result)
 
-    return {**result, "run_id": run_id}
+    return {
+        **result,
+        "run_id": run_id
+    }
 
 
 @app.post("/tests/browser")
 def execute_browser_test(request: BrowserTestRequest):
 
     result = run_browser_check(request)
+
     run_id = save_test_run("browser", result)
 
-    return {**result, "run_id": run_id}
+    return {
+        **result,
+        "run_id": run_id
+    }
 
+
+@app.post("/tests/llm")
+def execute_llm_evaluation(request: LLMEvaluationRequest):
+
+    result = evaluate_llm_response(
+        response_text=request.response_text,
+        required_fields=request.required_fields,
+        expected_values=request.expected_values
+    )
+
+    result["url"] = "evaluation://submitted-response"
+
+    run_id = save_test_run("llm", result)
+
+    return {
+        **result,
+        "run_id": run_id
+    }
+
+
+# Test execution history
 
 @app.get("/runs")
 def list_test_runs(
@@ -147,11 +212,21 @@ def retrieve_test_run(run_id: int):
     return result
 
 
+# Analytics
+
 @app.get("/analytics/summary")
 def analytics_summary():
-
     return get_test_summary()
 
+
+@app.get("/analytics/regressions")
+def analytics_regressions(
+    limit: int = Query(default=50, ge=1, le=200)
+):
+    return get_regression_history(limit)
+
+
+# Test suite management
 
 @app.post("/suites", status_code=201)
 def add_test_suite(request: TestSuiteRequest):
@@ -171,35 +246,24 @@ def add_test_suite(request: TestSuiteRequest):
 
 @app.get("/suites")
 def list_test_suites():
-
     return get_test_suites()
 
+
+# Test case management
 
 @app.post("/suites/{suite_id}/cases", status_code=201)
 def add_test_case(
     suite_id: int,
     request: APITestCaseRequest | BrowserTestCaseRequest
 ):
+
     config = request.configuration
 
     if request.test_type == "api":
-
-        if (
-            config.url.host != "jsonplaceholder.typicode.com"
-            or config.url.scheme != "https"
-        ):
-            raise HTTPException(
-                status_code=400,
-                detail="Only the practice API is allowed for now"
-            )
+        validate_api_target(config.url)
 
     else:
-
-        if str(config.url) != "https://demo.playwright.dev/todomvc/":
-            raise HTTPException(
-                status_code=400,
-                detail="Only the practice website is allowed for now"
-            )
+        validate_browser_target(config.url)
 
     try:
         return create_test_case(
@@ -235,6 +299,8 @@ def list_suite_cases(suite_id: int):
 
     return cases
 
+
+# Saved test execution
 
 def run_saved_case(case):
 
@@ -288,17 +354,16 @@ def execute_saved_test_case(case_id: int):
     return run_saved_case(case)
 
 
-@app.get("/analytics/regressions")
-def analytics_regressions(
-    limit: int = Query(default=50, ge=1, le=200)
-):
-    return get_regression_history(limit)
-
+# Suite execution and quality gates
 
 @app.post("/suites/{suite_id}/run")
 def execute_test_suite(
     suite_id: int,
-    min_pass_rate: float = Query(default=95, ge=0, le=100)
+    min_pass_rate: float = Query(
+        default=95,
+        ge=0,
+        le=100
+    )
 ):
 
     cases = get_test_cases(suite_id)
@@ -334,44 +399,4 @@ def execute_test_suite(
         "required_pass_rate": min_pass_rate,
         "quality_gate_passed": pass_rate >= min_pass_rate,
         "results": results
-    }
-
-class LLMEvaluationRequest(BaseModel):
-    response_text: str = Field(
-        min_length=1,
-        max_length=20000
-    )
-
-    required_fields: dict[
-        str,
-        Literal[
-            "string",
-            "integer",
-            "number",
-            "boolean",
-            "object",
-            "array",
-            "null"
-        ]
-    ] = Field(min_length=1, max_length=50)
-
-    expected_values: dict | None = None
-
-
-@app.post("/tests/llm")
-def execute_llm_evaluation(request: LLMEvaluationRequest):
-
-    result = evaluate_llm_response(
-        response_text=request.response_text,
-        required_fields=request.required_fields,
-        expected_values=request.expected_values
-    )
-
-    result["url"] = "evaluation://submitted-response"
-
-    run_id = save_test_run("llm", result)
-
-    return {
-        **result,
-        "run_id": run_id
     }

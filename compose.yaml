@@ -33,6 +33,8 @@ services:
       POSTGRES_USER: agentguard
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set password in .env}
       POSTGRES_DB: agentguard
+      ALLOWED_API_HOSTS: "${ALLOWED_API_HOSTS-jsonplaceholder.typicode.com}"
+      ALLOWED_BROWSER_URLS: "${ALLOWED_BROWSER_URLS-https://demo.playwright.dev/todomvc/}"
 
     ports:
       - "127.0.0.1:8001:8000"

@@ -1,14 +1,102 @@
 from pathlib import Path
+from urllib.parse import urlsplit, urldefrag
 from uuid import uuid4
-from playwright.sync_api import sync_playwright, expect, Error
+
+from fastapi import HTTPException
+from pydantic import HttpUrl, ValidationError
+from playwright.sync_api import (
+    sync_playwright,
+    expect,
+    Error
+)
+
+from agentguard.target_policy import validate_browser_target
+
+
+def fetch_browser_response(route):
+    response = route.fetch(
+        max_redirects=0,
+        timeout=10000
+    )
+
+    return response.status, {"response": response}
 
 
 def run_browser_test(url, steps, headless=True, slow_mo=0):
     results = []
     screenshot_path = None
+    blocked_requests = []
 
     try:
+        target = HttpUrl(url)
+        validate_browser_target(target)
+
+        target_url = str(target)
+        allowed_origin = urlsplit(target_url).netloc
+
+        def intercept_request(route):
+            request = route.request
+            parsed = urlsplit(request.url)
+
+            if (
+                parsed.scheme != "https"
+                or parsed.netloc != allowed_origin
+            ):
+                blocked_requests.append(
+                    "Unauthorized network destination blocked"
+                )
+                route.abort()
+                return
+
+            if request.is_navigation_request():
+                try:
+                    validate_browser_target(
+                        HttpUrl(urldefrag(request.url).url)
+                    )
+
+                except (HTTPException, ValidationError):
+                    blocked_requests.append(
+                        "Unauthorized browser navigation blocked"
+                    )
+                    route.abort()
+                    return
+
+            try:
+                status, response_options = (
+                    fetch_browser_response(route)
+                )
+
+                if 300 <= status < 400 and status != 304:
+                    blocked_requests.append(
+                        "Browser redirect blocked"
+                    )
+                    route.abort()
+                    return
+
+                route.fulfill(**response_options)
+
+            except Error:
+                blocked_requests.append(
+                    "Browser network request failed"
+                )
+
+                try:
+                    route.abort()
+                except Error:
+                    pass
+
+        def block_websocket(websocket):
+            blocked_requests.append(
+                "WebSocket connection blocked"
+            )
+            websocket.close()
+
+        def check_policy():
+            if blocked_requests:
+                raise ValueError(blocked_requests[0])
+
         with sync_playwright() as p:
+
             browser = p.chromium.launch(
                 headless=headless,
                 slow_mo=slow_mo
@@ -17,44 +105,90 @@ def run_browser_test(url, steps, headless=True, slow_mo=0):
             page = None
 
             try:
-                page = browser.new_page()
+                context = browser.new_context(
+                    service_workers="block",
+                    accept_downloads=False
+                )
+
+                context.route("**/*", intercept_request)
+
+                context.route_web_socket(
+                    "**/*",
+                    block_websocket
+                )
+
+                page = context.new_page()
+
                 page.set_default_timeout(5000)
-                page.goto(url, timeout=10000)
+
+                page.goto(
+                    target_url,
+                    timeout=15000
+                )
+
+                check_policy()
 
                 for step in steps:
+
                     action = step["action"]
 
                     if action == "fill":
-                        page.locator(step["selector"]).fill(step["value"])
+                        page.locator(
+                            step["selector"]
+                        ).fill(step["value"])
 
                     elif action == "click":
-                        page.locator(step["selector"]).click()
+                        page.locator(
+                            step["selector"]
+                        ).click()
 
                     elif action == "press":
-                        page.locator(step["selector"]).press(step["value"])
+                        page.locator(
+                            step["selector"]
+                        ).press(step["value"])
 
                     elif action == "check_text":
                         expect(
-                            page.get_by_text(step["value"], exact=True)
+                            page.get_by_text(
+                                step["value"],
+                                exact=True
+                            )
                         ).to_be_visible()
 
                     else:
-                        raise ValueError(f"Unknown action: {action}")
+                        raise ValueError(
+                            f"Unknown action: {action}"
+                        )
+
+                    check_policy()
 
                     results.append({
                         "action": action,
                         "passed": True
                     })
 
+                check_policy()
+
             except (Error, AssertionError, ValueError, KeyError):
 
                 if page is not None:
                     try:
-                        folder = Path("artifacts/screenshots")
-                        folder.mkdir(parents=True, exist_ok=True)
+                        folder = Path(
+                            "artifacts/screenshots"
+                        )
+
+                        folder.mkdir(
+                            parents=True,
+                            exist_ok=True
+                        )
 
                         path = folder / f"{uuid4()}.png"
-                        page.screenshot(path=str(path))
+
+                        page.screenshot(
+                            path=str(path),
+                            timeout=5000
+                        )
+
                         screenshot_path = str(path)
 
                     except (Error, OSError):
@@ -71,11 +205,27 @@ def run_browser_test(url, steps, headless=True, slow_mo=0):
             "steps": results
         }
 
-    except (Error, AssertionError, ValueError, KeyError) as error:
+    except (
+        Error,
+        AssertionError,
+        ValueError,
+        KeyError,
+        HTTPException
+    ) as error:
+
+        if blocked_requests:
+            message = blocked_requests[0]
+
+        elif isinstance(error, HTTPException):
+            message = error.detail
+
+        else:
+            message = str(error)
+
         return {
             "url": url,
             "passed": False,
             "steps": results,
-            "error": str(error),
+            "error": message,
             "screenshot": screenshot_path
         }
