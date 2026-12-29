@@ -1,0 +1,30 @@
+name: agentguard-preview
+services:
+  backend:
+    build: .
+    command: ["python", "-m", "uvicorn", "agentguard.public_demo:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers", "--no-access-log"]
+    init: true
+    environment:
+      GEMINI_API_KEY: "${DEMO_GEMINI_KEY:-}"
+      ALLOWED_API_HOSTS: jsonplaceholder.typicode.com
+      ALLOWED_BROWSER_URLS: https://demo.playwright.dev/todomvc/
+    volumes:
+      - demo_limits:/home/appuser
+    tmpfs:
+      - /app/artifacts:size=16m,mode=1777
+      - /tmp:size=160m,mode=1777
+    shm_size: 256mb
+    mem_limit: 1g
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.demo
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - backend
+volumes:
+  demo_limits:

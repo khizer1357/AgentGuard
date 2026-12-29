@@ -1,0 +1,17 @@
+.pv-tag { color:#bcd8ff; background:#192e50; border:1px solid #33527e; padding:7px 13px; border-radius:20px; font-size:13px; font-weight:600 }
+.pv-heading { margin-bottom:16px }
+.pv-heading h2,.pv-summary>.ag-row h2,.pv .api-form-card>h2 { font-size:20px; letter-spacing:-.4px }
+.pv .engine-card p { margin-bottom:0 }
+.pv-summary { margin-top:36px }
+.pv-summary .table-container { margin-top:18px; max-height:360px; overflow:auto }
+.pv-summary th { position:sticky; top:0 }
+.pv .pv-note,.pv small { color:#adbed4; overflow-wrap:anywhere; font-size:14px; line-height:1.6 }
+.pv .pv-note { margin:9px 0 20px }
+.pv .pv-ai { padding:18px; margin-bottom:22px; background:#101a2a; border:1px solid #354960; border-radius:10px; overflow-wrap:anywhere }
+.pv-ai summary { color:#a6cdff; cursor:pointer; font-weight:600 }
+.pv-ai ol { line-height:1.8 }
+.pv-ai button { margin-top:12px }
+.pv .api-form-card { max-width:960px }
+.pv kbd { background:#0b1422; padding:3px 7px; border-radius:5px; color:#bed9ff }
+.pv a:focus-visible,.pv summary:focus-visible { outline:2px solid #8dbbff; outline-offset:4px }
+@media(max-width:540px){.pv th,.pv td{padding:12px 8px}.pv .metric-card h2{font-size:23px}}
