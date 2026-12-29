@@ -22,10 +22,33 @@ def fetch_browser_response(route):
     return response.status, {"response": response}
 
 
+def get_step_error(step):
+
+    action = step.get("action", "unknown")
+
+    if action == "check_text":
+        return (
+            f'Could not verify the expected text '
+            f'"{step.get("value", "")}".'
+        )
+
+    if action == "fill":
+        return "Unable to fill the selected input."
+
+    if action == "click":
+        return "Unable to click the selected element."
+
+    if action == "press":
+        return "Unable to press the specified key."
+
+    return "Browser step failed."
+
+
 def run_browser_test(url, steps, headless=True, slow_mo=0):
     results = []
     screenshot_path = None
     blocked_requests = []
+    active_step = None
 
     try:
         target = HttpUrl(url)
@@ -130,6 +153,7 @@ def run_browser_test(url, steps, headless=True, slow_mo=0):
 
                 for step in steps:
 
+                    active_step = step
                     action = step["action"]
 
                     if action == "fill":
@@ -167,9 +191,16 @@ def run_browser_test(url, steps, headless=True, slow_mo=0):
                         "passed": True
                     })
 
+                    active_step = None
+
                 check_policy()
 
-            except (Error, AssertionError, ValueError, KeyError):
+            except (
+                Error,
+                AssertionError,
+                ValueError,
+                KeyError
+            ):
 
                 if page is not None:
                     try:
@@ -221,6 +252,22 @@ def run_browser_test(url, steps, headless=True, slow_mo=0):
 
         else:
             message = str(error)
+
+        if active_step is not None:
+
+            friendly_error = (
+                blocked_requests[0]
+                if blocked_requests
+                else get_step_error(active_step)
+            )
+
+            results.append({
+                "action": active_step.get(
+                    "action", "unknown"
+                ),
+                "passed": False,
+                "error": friendly_error
+            })
 
         return {
             "url": url,

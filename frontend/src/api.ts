@@ -172,3 +172,58 @@ export async function executeApiTest(
 
   return response.json()
 }
+
+export type BrowserAction =
+  | 'fill'
+  | 'click'
+  | 'press'
+  | 'check_text'
+
+export interface BrowserStep {
+  action: BrowserAction
+  selector?: string
+  value?: string
+}
+
+export interface BrowserTestRequest {
+  url: string
+  steps: BrowserStep[]
+}
+
+export interface BrowserTestResult {
+  url: string
+  run_id: number
+  passed: boolean
+  steps: {
+    action: string
+    passed: boolean
+    error?: string
+  }[]
+  error?: string
+  screenshot?: string | null
+}
+
+export async function executeBrowserTest(
+  configuration: BrowserTestRequest
+): Promise<BrowserTestResult> {
+
+  const response = await fetch('/api/tests/browser', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(configuration)
+  })
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+
+    throw new Error(
+      typeof data?.detail === 'string'
+        ? data.detail
+        : `Browser test request failed: ${response.status}`
+    )
+  }
+
+  return response.json()
+}
