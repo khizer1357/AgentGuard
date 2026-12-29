@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { executeBrowserTest } from './api'
+import { browserTemplates } from './browserTemplates'
 import type {
   BrowserAction,
   BrowserStep,
@@ -11,22 +12,9 @@ interface Props {
   onCompleted: () => void
 }
 
-const initialSteps: BrowserStep[] = [
-  {
-    action: 'fill',
-    selector: 'input.new-todo',
-    value: 'AgentGuard Test'
-  },
-  {
-    action: 'press',
-    selector: 'input.new-todo',
-    value: 'Enter'
-  },
-  {
-    action: 'check_text',
-    value: 'AgentGuard Test'
-  }
-]
+const defaultTemplate = browserTemplates.find(
+  template => template.id === 'todo-demo'
+)!
 
 const actionNames: Record<BrowserAction, string> = {
   fill: 'Fill Input',
@@ -36,13 +24,16 @@ const actionNames: Record<BrowserAction, string> = {
 }
 
 function BrowserTestForm({ onCompleted }: Props) {
-  const [url, setUrl] = useState(
-    'https://demo.playwright.dev/todomvc/'
-  )
+  const [url, setUrl] = useState(defaultTemplate.url)
 
   const [steps, setSteps] = useState<BrowserStep[]>(
-    initialSteps
+    () => structuredClone(defaultTemplate.steps)
   )
+
+  const [selectedTemplateId, setSelectedTemplateId] =
+    useState(defaultTemplate.id)
+
+  const [hasChanges, setHasChanges] = useState(false)
 
   const [running, setRunning] = useState(false)
 
@@ -51,15 +42,46 @@ function BrowserTestForm({ onCompleted }: Props) {
   const [result, setResult] =
     useState<BrowserTestResult | null>(null)
 
+  const selectedTemplate = browserTemplates.find(
+    template => template.id === selectedTemplateId
+  )
+
   function clearResults() {
     setError(null)
     setResult(null)
   }
 
+  function markChanged() {
+    clearResults()
+    setHasChanges(true)
+  }
+
+  function loadTemplate() {
+    if (!selectedTemplate || running) return
+
+    if (
+      hasChanges &&
+      !window.confirm(
+        'Loading this template will replace your current steps. Continue?'
+      )
+    ) {
+      return
+    }
+
+    setUrl(selectedTemplate.url || url)
+
+    setSteps(
+      structuredClone(selectedTemplate.steps)
+    )
+
+    setHasChanges(false)
+    clearResults()
+  }
+
   function addStep() {
     if (steps.length >= 20) return
 
-    clearResults()
+    markChanged()
 
     setSteps(previous => [
       ...previous,
@@ -73,7 +95,7 @@ function BrowserTestForm({ onCompleted }: Props) {
   function removeStep(index: number) {
     if (steps.length <= 1) return
 
-    clearResults()
+    markChanged()
 
     setSteps(previous =>
       previous.filter((_, i) => i !== index)
@@ -84,7 +106,7 @@ function BrowserTestForm({ onCompleted }: Props) {
     index: number,
     changes: Partial<BrowserStep>
   ) {
-    clearResults()
+    markChanged()
 
     setSteps(previous =>
       previous.map((step, i) =>
@@ -99,7 +121,7 @@ function BrowserTestForm({ onCompleted }: Props) {
     index: number,
     action: BrowserAction
   ) {
-    clearResults()
+    markChanged()
 
     setSteps(previous =>
       previous.map((step, i) =>
@@ -187,6 +209,62 @@ function BrowserTestForm({ onCompleted }: Props) {
         className="api-form-card"
         onSubmit={handleSubmit}
       >
+        <div className="template-panel">
+          <h3>Test Templates</h3>
+
+          <p className="template-intro">
+            Start with a reusable template or create
+            your own browser test.
+          </p>
+
+          <div className="template-controls">
+            <label>
+              Select Template
+
+              <select
+                value={selectedTemplateId}
+                disabled={running}
+                onChange={event =>
+                  setSelectedTemplateId(
+                    event.target.value
+                  )
+                }
+              >
+                {browserTemplates.map(template => (
+                  <option
+                    key={template.id}
+                    value={template.id}
+                  >
+                    {template.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              className="load-template-button"
+              onClick={loadTemplate}
+              disabled={running}
+            >
+              Load Template
+            </button>
+          </div>
+
+          {selectedTemplate && (
+            <div className="template-description">
+              <p>{selectedTemplate.description}</p>
+
+              <span>
+                {selectedTemplate.steps.length}{' '}
+                {selectedTemplate.steps.length === 1
+                  ? 'step'
+                  : 'steps'}
+              </span>
+            </div>
+          )}
+        </div>
+
         <label>
           Website URL
 
@@ -194,7 +272,7 @@ function BrowserTestForm({ onCompleted }: Props) {
             type="url"
             value={url}
             onChange={event => {
-              clearResults()
+              markChanged()
               setUrl(event.target.value)
             }}
             placeholder="https://example.com"
@@ -205,6 +283,8 @@ function BrowserTestForm({ onCompleted }: Props) {
 
         <p className="form-hint">
           Only authorized HTTPS destinations are allowed.
+          Customize selectors and expected values for
+          your website before running.
         </p>
 
         <div className="browser-steps-header">

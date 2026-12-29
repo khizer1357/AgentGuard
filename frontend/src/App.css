@@ -739,3 +739,91 @@ form.api-form-card {
   color: #94a3b8;
   font-size: 13px;
 }
+
+/* Browser Test Templates */
+
+.template-panel {
+  background: #101a2a;
+  border: 1px solid #2d4059;
+  border-radius: 10px;
+  padding: 22px;
+}
+
+.template-panel h3 {
+  color: #f1f5f9;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.template-intro {
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.template-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 16px;
+}
+
+.load-template-button {
+  background: #192e49;
+  border: 1px solid #365a85;
+  color: #93c5fd;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.load-template-button:hover:not(:disabled) {
+  background: #244267;
+}
+
+.template-description {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 14px;
+  background: rgba(59, 130, 246, 0.07);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 8px;
+}
+
+.template-description p {
+  color: #a8c9f5;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.template-description span {
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #192e49;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+
+@media (max-width: 700px) {
+  .template-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .template-description {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .template-panel {
+    padding: 16px;
+  }
+}
