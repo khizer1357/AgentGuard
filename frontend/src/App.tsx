@@ -47,7 +47,7 @@ function Help({ about }: {about: boolean}) {
       <p>AgentGuard helps you check whether a new change broke something that worked before. You can test an API, walk through a website or check the structure of an AI response. Save API and browser tests in a suite to repeat the same checks later.</p>
       <h3>Built by Khizer Rizwan</h3>
       <p>I built AgentGuard to bring test creation, automation and failure analysis into one place. The dashboard uses React and TypeScript. FastAPI runs the checks, Playwright controls Chromium and PostgreSQL stores the results.</p>
-      <a href={repo}>View the project on GitHub ↗</a>
+      <a href={repo} target="_blank" rel="noopener noreferrer">View the project on GitHub ↗</a>
     </> : <>
       <h2>Run your first browser test</h2>
       <ol>
@@ -63,7 +63,7 @@ function Help({ about }: {about: boolean}) {
     <p>Use sample data only. Saved tests and run details can include text you enter. Failed browser tests may capture screenshots. Only approved HTTPS destinations are supported.</p>
     <p>Generate Draft sends your instructions and page control IDs to Google Gemini. Review the steps before running them. AI Evaluation checks submitted JSON using fixed rules.</p>
     <div className="ag-row"><a href={about ? '#guide' : '#browser'}>{about ? 'Try the quick start' : 'Open browser testing'} →</a>
-      <a href={repo + '/issues'}>Report an issue ↗</a></div>
+      <a href={repo + '/issues'} target="_blank" rel="noopener noreferrer">Report an issue ↗</a></div>
   </article>
 }
 
@@ -84,7 +84,15 @@ export default function App() {
   const overview = page === 'overview'
   const history = page === 'history'
   useEffect(() => {
+    function updateTitle() {
+      const hash = window.location.hash
+      document.title = !hash || hash === '#home'
+        ? 'AgentGuard | Automated software testing'
+        : pages[currentPage()][0] + ' | AgentGuard'
+    }
+    updateTitle()
     function navigate() {
+      updateTitle()
       if (currentPage() !== 'history') setOffset(0)
       setPage(currentPage())
       select(null)
@@ -94,7 +102,6 @@ export default function App() {
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  useEffect(() => { document.title = pages[page][0] + ' | AgentGuard' }, [page])
   useEffect(() => {
     let active = true
     async function load() {
@@ -141,7 +148,7 @@ export default function App() {
       document.getElementById('ag-main')?.focus()
     }}>Skip to content</a>
     <aside className="ag-sidebar">
-      <a className="ag-brand" href="#overview">
+      <a className="ag-brand" href="#home">
         <svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true">
           <path fill="#538aff" d="M16 1 30 6v11q0 11-14 18Q2 28 2 17V6Z"/>
           <path fill="none" stroke="white" strokeWidth="3" d="m9 17 5 5 9-10"/>
