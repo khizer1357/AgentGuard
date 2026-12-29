@@ -27,6 +27,8 @@ from agentguard.database import (
 )
 
 
+from agentguard.ai_routes import router as ai_draft_router
+
 app = FastAPI(title="AgentGuard API")
 
 
@@ -400,3 +402,5 @@ def execute_test_suite(
         "quality_gate_passed": pass_rate >= min_pass_rate,
         "results": results
     }
+
+app.include_router(ai_draft_router)

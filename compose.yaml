@@ -35,6 +35,8 @@ services:
       POSTGRES_DB: agentguard
       ALLOWED_API_HOSTS: "${ALLOWED_API_HOSTS-jsonplaceholder.typicode.com}"
       ALLOWED_BROWSER_URLS: "${ALLOWED_BROWSER_URLS-https://demo.playwright.dev/todomvc/}"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
 
     ports:
       - "127.0.0.1:8001:8000"

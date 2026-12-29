@@ -1,3 +1,4 @@
+from agentguard.page_controls import discover_controls
 from pathlib import Path
 from urllib.parse import urlsplit, urldefrag
 from uuid import uuid4
@@ -44,7 +45,13 @@ def get_step_error(step):
     return "Browser step failed."
 
 
-def run_browser_test(url, steps, headless=True, slow_mo=0):
+def run_browser_test(
+    url,
+    steps,
+    headless=True,
+    slow_mo=0,
+    inspect_only=False
+):
     results = []
     screenshot_path = None
     blocked_requests = []
@@ -150,6 +157,16 @@ def run_browser_test(url, steps, headless=True, slow_mo=0):
                 )
 
                 check_policy()
+
+                if inspect_only:
+                    controls = discover_controls(page)
+                    check_policy()
+
+                    return {
+                        "url": target_url,
+                        "passed": True,
+                        "controls": controls
+                    }
 
                 for step in steps:
 

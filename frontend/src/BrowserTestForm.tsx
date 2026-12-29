@@ -1,3 +1,4 @@
+import AiBrowserDraft from './AiBrowserDraft'
 import SaveTestCase from './SaveTestCase'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -285,6 +286,16 @@ function BrowserTestForm({ onCompleted }: Props) {
             Customize selectors and expected values for
             your website before running.
           </p>
+
+          <AiBrowserDraft
+            key={url}
+            url={url}
+            disabled={running}
+            onApply={draftSteps => {
+              markChanged()
+              setSteps(draftSteps)
+            }}
+          />
 
           <div className="browser-steps-header">
             <h3>Test Steps</h3>
