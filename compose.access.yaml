@@ -9,7 +9,7 @@ services:
     networks: [default]
   demo:
     build: .
-    command: ["python", "-m", "uvicorn", "agentguard.public_demo:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers", "--no-access-log"]
+    command: ["python", "-m", "uvicorn", "agentguard.guest_workspace:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers", "--no-access-log"]
     environment:
       GEMINI_API_KEY: "${DEMO_GEMINI_KEY:-}"
       ALLOWED_API_HOSTS: jsonplaceholder.typicode.com

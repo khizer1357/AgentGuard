@@ -12,10 +12,10 @@ RUN sed -i 's|className="ag-brand" href="#home"|className="ag-brand" href="#over
     && npx --no-install vite build --base=/owner/
 
 FROM base AS visitor
-COPY demo/Dashboard.tsx ./src/App.tsx
-COPY demo/Preview.css demo/PreviewChecks.tsx demo/PreviewEvaluation.tsx ./src/
-COPY access/landing.mjs ./
-RUN node landing.mjs && npx --no-install vite build
+COPY access/guest.mjs access/GuestReports.tsx ./src/
+COPY access/guest.test.mjs ./src/
+COPY access/landing.mjs access/guest-build.mjs ./
+RUN node landing.mjs && node guest-build.mjs && node src/guest.test.mjs && npx --no-install vite build
 
 FROM nginx:alpine
 COPY --from=visitor /web/dist/ /usr/share/nginx/html/
