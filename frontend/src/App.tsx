@@ -1,3 +1,4 @@
+import AiEvaluationForm from './AiEvaluationForm'
 import BrowserTestForm from './BrowserTestForm'
 import ApiTestForm from './ApiTestForm'
 import PerformancePanel from './PerformancePanel'
@@ -181,6 +182,7 @@ function App() {
           </section>
           <ApiTestForm onCompleted={refreshDashboard} />
           <BrowserTestForm onCompleted={refreshDashboard} />
+          <AiEvaluationForm onCompleted={refreshDashboard} />
           <PerformancePanel revision={revision} />
           <SuitePanel
             onCompleted={refreshDashboard}
