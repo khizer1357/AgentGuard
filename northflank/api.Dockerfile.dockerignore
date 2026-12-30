@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!agentguard
+!agentguard/*.py
+!northflank
+!northflank/private_api.py
+!sql
+!sql/*.sql
+**/__pycache__
+**/.env*
+**/*.bak*
